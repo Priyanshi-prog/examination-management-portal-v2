@@ -1,0 +1,48 @@
+<script setup>
+import { ref } from "vue";
+import { useRouter } from "vue-router";
+import { api } from "../api";
+
+const router = useRouter();
+const full_name = ref("");
+const email = ref("");
+const password = ref("");
+const error = ref("");
+
+async function register() {
+  error.value = "";
+  try {
+    await api("/auth/register", "POST", {
+      full_name: full_name.value,
+      email: email.value,
+      password: password.value,
+    });
+    router.push("/login");
+  } catch (e) {
+    error.value = e.message;
+  }
+}
+</script>
+
+<template>
+  <div class="container" style="max-width: 420px; margin-top: 80px">
+    <h3 class="mb-3 text-center">Student Registration</h3>
+    <div v-if="error" class="alert alert-danger">{{ error }}</div>
+    <div class="mb-3">
+      <label class="form-label">Full name</label>
+      <input v-model="full_name" class="form-control" />
+    </div>
+    <div class="mb-3">
+      <label class="form-label">Email</label>
+      <input v-model="email" type="email" class="form-control" />
+    </div>
+    <div class="mb-3">
+      <label class="form-label">Password (min 6 characters)</label>
+      <input v-model="password" type="password" class="form-control" />
+    </div>
+    <button class="btn btn-success w-100" @click="register">Register</button>
+    <p class="mt-3 text-center">
+      Already registered? <router-link to="/login">Login</router-link>
+    </p>
+  </div>
+</template>
