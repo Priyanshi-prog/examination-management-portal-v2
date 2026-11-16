@@ -5,6 +5,7 @@ from models import db
 from seed import create_tables_and_admin
 from routes.auth import auth_bp
 from flask_cors import CORS
+from routes.admin import admin_bp
 
 
 def create_app():
@@ -14,6 +15,7 @@ def create_app():
     CORS(app)
     JWTManager(app)
     app.register_blueprint(auth_bp)
+    app.register_blueprint(admin_bp)
 
     @app.route("/api/health")
     def health():
