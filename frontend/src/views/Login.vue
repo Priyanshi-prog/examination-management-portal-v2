@@ -24,21 +24,23 @@ async function login() {
 </script>
 
 <template>
-  <div class="container" style="max-width: 420px; margin-top: 80px">
-    <h3 class="mb-3 text-center">Examination Portal Login</h3>
-    <div v-if="error" class="alert alert-danger">{{ error }}</div>
-    <div class="mb-3">
-      <label class="form-label">Email</label>
-      <input v-model="email" type="email" class="form-control" />
+  <div class="auth-bg">
+    <div class="card auth-card p-4">
+      <h3 class="mb-1 text-center">Examination Portal</h3>
+      <p class="text-center text-muted mb-4">Sign in to continue</p>
+      <div v-if="error" class="alert alert-danger">{{ error }}</div>
+      <div class="mb-3">
+        <label class="form-label">Email</label>
+        <input v-model="email" type="email" class="form-control" />
+      </div>
+      <div class="mb-3">
+        <label class="form-label">Password</label>
+        <input v-model="password" type="password" class="form-control" @keyup.enter="login" />
+      </div>
+      <button class="btn btn-primary w-100" @click="login">Login</button>
+      <p class="mt-3 text-center mb-0">
+        New student? <router-link to="/register">Register here</router-link>
+      </p>
     </div>
-    <div class="mb-3">
-      <label class="form-label">Password</label>
-      <input v-model="password" type="password" class="form-control"
-             @keyup.enter="login" />
-    </div>
-    <button class="btn btn-primary w-100" @click="login">Login</button>
-    <p class="mt-3 text-center">
-      New student? <router-link to="/register">Register here</router-link>
-    </p>
   </div>
 </template>

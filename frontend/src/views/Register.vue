@@ -27,28 +27,30 @@ async function register() {
 </script>
 
 <template>
-  <div class="container" style="max-width: 420px; margin-top: 80px">
-    <h3 class="mb-3 text-center">Student Registration</h3>
-    <div v-if="error" class="alert alert-danger">{{ error }}</div>
-    <div class="mb-3">
-      <label class="form-label">Full name</label>
-      <input v-model="full_name" class="form-control" />
+  <div class="auth-bg">
+    <div class="card auth-card p-4">
+      <h3 class="mb-3 text-center">Student Registration</h3>
+      <div v-if="error" class="alert alert-danger">{{ error }}</div>
+      <div class="mb-3">
+        <label class="form-label">Full name</label>
+        <input v-model="full_name" class="form-control" />
+      </div>
+      <div class="mb-3">
+        <label class="form-label">Email</label>
+        <input v-model="email" type="email" class="form-control" />
+      </div>
+      <div class="mb-3">
+        <label class="form-label">Phone number</label>
+        <input v-model="phone" type="tel" class="form-control" placeholder="10-digit mobile number" />
+      </div>
+      <div class="mb-3">
+        <label class="form-label">Password (min 6 characters)</label>
+        <input v-model="password" type="password" class="form-control" />
+      </div>
+      <button class="btn btn-success w-100" @click="register">Register</button>
+      <p class="mt-3 text-center mb-0">
+        Already registered? <router-link to="/login">Login</router-link>
+      </p>
     </div>
-    <div class="mb-3">
-      <label class="form-label">Email</label>
-      <input v-model="email" type="email" class="form-control" />
-    </div>
-    <div class="mb-3">
-      <label class="form-label">Phone number</label>
-      <input v-model="phone" type="tel" class="form-control" placeholder="10-digit mobile number" />
-    </div>
-    <div class="mb-3">
-      <label class="form-label">Password (min 6 characters)</label>
-      <input v-model="password" type="password" class="form-control" />
-    </div>
-    <button class="btn btn-success w-100" @click="register">Register</button>
-    <p class="mt-3 text-center">
-      Already registered? <router-link to="/login">Login</router-link>
-    </p>
   </div>
 </template>
