@@ -147,6 +147,10 @@ def exam_to_dict(e, with_rubrics=False):
         "status": e.status,
         "results_published": e.results_published,
         "examiners": [{"id": p.id, "name": p.user.full_name} for p in e.examiners],
+        "slot_examiners": [
+            {"id": p.id, "name": p.user.full_name}
+            for p in {s.examiner for s in e.slots}
+        ],
     }
     if with_rubrics:
         d["rubrics"] = [rubric_to_dict(r) for r in e.rubrics]
@@ -455,16 +459,52 @@ def reschedule(booking_id):
     return jsonify(booking_to_dict(b))
 
 
+
+
 @admin_bp.route("/slots/<int:slot_id>/examiner", methods=["PUT"])
 @role_required("admin")
 def change_slot_examiner(slot_id):
+    data = request.get_json(silent=True) or {}
+
     s = db.session.get(ExaminationSlot, slot_id)
-    p = db.session.get(ExaminerProfile, (request.get_json(silent=True) or {}).get("examiner_id") or 0)
-    if not s or not p or p.status != "Approved":
-        return jsonify({"error": "Slot or approved examiner not found"}), 400
+    if not s:
+        return jsonify({"error": "Slot not found"}), 404
+
+    try:
+        examiner_id = int(data.get("examiner_id"))
+    except (TypeError, ValueError):
+        return jsonify({"error": "Select a valid examiner"}), 400
+
+    p = db.session.get(ExaminerProfile, examiner_id)
+
+    if not p or p.status != "Approved":
+        return jsonify({"error": "Approved examiner not found"}), 400
+
+    # Update the slot examiner
     s.examiner_id = p.id
+
+    # Update the examination's examiner assignment too
+    exam = s.examination
+
+    # Keep other examiners who have slots for this examination
+    slot_examiner_ids = {
+        slot.examiner_id for slot in exam.slots
+    }
+
+    exam.examiners = [
+        examiner for examiner in exam.examiners
+        if examiner.id in slot_examiner_ids
+    ]
+
+    if p not in exam.examiners:
+        exam.examiners.append(p)
+
+    cache_clear("exams:")
     db.session.commit()
+
     return jsonify(slot_to_dict(s))
+
+
 
 
 @admin_bp.route("/examinations/<int:exam_id>/publish", methods=["PUT"])
