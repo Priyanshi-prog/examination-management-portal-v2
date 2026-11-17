@@ -3,7 +3,6 @@
 Role-based web app where an Admin manages courses, examinations and examiners,
 Examiners create slots and evaluate students, and Students book slots and view results.
 
-**Student:** <your name> | **Roll no:** <your roll number>
 
 ## Tech stack
 Flask, Flask-SQLAlchemy, Flask-JWT-Extended, Flask-CORS, Vue 3 (Vite), vue-router,
