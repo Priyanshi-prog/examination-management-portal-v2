@@ -20,6 +20,13 @@ def course_to_dict(c):
 @admin_bp.route("/stats", methods=["GET"])
 @role_required("admin")
 def stats():
+    full_slots = ExaminationSlot.query.filter_by(status="Full").count()
+    pending_eval = sum(1 for b in Booking.query.filter_by(status="Booked").all() if not b.evaluation)
+    unpublished = Examination.query.filter_by(results_published=False).filter(
+        Examination.status.in_(["Closed", "Completed"])).count()
+    by_status = {}
+    for e in Examination.query.all():
+        by_status[e.status] = by_status.get(e.status, 0) + 1
     return jsonify({
         "courses": Course.query.count(),
         "examinations": Examination.query.count(),
@@ -27,6 +34,10 @@ def stats():
         "students": User.query.filter_by(role="student").count(),
         "slots": ExaminationSlot.query.count(),
         "bookings": Booking.query.count(),
+        "full_slots": full_slots,
+        "pending_evaluations": pending_eval,
+        "results_to_publish": unpublished,
+        "by_status": by_status,
     })
 
 

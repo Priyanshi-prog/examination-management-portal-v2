@@ -34,11 +34,14 @@ def register():
         return jsonify({"error": "Enter a valid email"}), 400
     if len(password) < 6:
         return jsonify({"error": "Password must be at least 6 characters"}), 400
+    phone = (data.get("phone") or "").strip()
+    if not phone.isdigit() or len(phone) != 10:
+        return jsonify({"error": "Enter a valid 10-digit phone number"}), 400
     if User.query.filter_by(email=email).first():
         return jsonify({"error": "This email is already registered"}), 409
 
     # Role is always "student" here: the client can never choose its own role.
-    user = User(full_name=name, email=email, role="student", phone=data.get("phone"))
+    user = User(full_name=name, email=email, role="student", phone=phone)
     user.set_password(password)
     db.session.add(user)
     db.session.commit()

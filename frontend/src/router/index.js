@@ -1,33 +1,35 @@
 import { createRouter, createWebHistory } from "vue-router";
 import { getToken, getUser } from "../api";
-import Login from "../views/Login.vue";
-import Register from "../views/Register.vue";
-import AdminDashboard from "../views/AdminDashboard.vue";
-import ExaminerDashboard from "../views/ExaminerDashboard.vue";
-import StudentDashboard from "../views/StudentDashboard.vue";
 
 const routes = [
   { path: "/", redirect: "/login" },
-  { path: "/login", component: Login },
-  { path: "/register", component: Register },
-  { path: "/admin", component: AdminDashboard, meta: { role: "admin" } },
-  { path: "/examiner", component: ExaminerDashboard, meta: { role: "examiner" } },
-  { path: "/student", component: StudentDashboard, meta: { role: "student" } },
+  { path: "/login", component: () => import("../views/Login.vue") },
+  { path: "/register", component: () => import("../views/Register.vue") },
+
+  { path: "/admin", component: () => import("../views/AdminDashboard.vue"), meta: { role: "admin" } },
+  { path: "/admin/courses", component: () => import("../views/AdminCourses.vue"), meta: { role: "admin" } },
+  { path: "/admin/exams", component: () => import("../views/AdminExams.vue"), meta: { role: "admin" } },
+  { path: "/admin/examiners", component: () => import("../views/AdminExaminers.vue"), meta: { role: "admin" } },
+  { path: "/admin/bookings", component: () => import("../views/AdminBookings.vue"), meta: { role: "admin" } },
+
+  { path: "/examiner", component: () => import("../views/ExaminerDashboard.vue"), meta: { role: "examiner" } },
+  { path: "/examiner/slots", component: () => import("../views/ExaminerSlots.vue"), meta: { role: "examiner" } },
+  { path: "/examiner/students", component: () => import("../views/ExaminerStudents.vue"), meta: { role: "examiner" } },
+
+  { path: "/student", component: () => import("../views/StudentDashboard.vue"), meta: { role: "student" } },
+  { path: "/student/exams", component: () => import("../views/StudentExams.vue"), meta: { role: "student" } },
+  { path: "/student/bookings", component: () => import("../views/StudentBookings.vue"), meta: { role: "student" } },
+  { path: "/student/profile", component: () => import("../views/StudentProfile.vue"), meta: { role: "student" } },
 ];
 
-const router = createRouter({
-  history: createWebHistory(),
-  routes,
-});
+const router = createRouter({ history: createWebHistory(), routes });
 
-// Runs before every page change
 router.beforeEach((to) => {
-  const neededRole = to.meta.role;
-  if (!neededRole) return true;               // public page (login/register)
-
+  const needed = to.meta.role;
+  if (!needed) return true;
   const user = getUser();
-  if (!getToken() || !user) return "/login";  // not logged in
-  if (user.role !== neededRole) return "/" + user.role; // wrong dashboard
+  if (!getToken() || !user) return "/login";
+  if (user.role !== needed) return "/" + user.role;
   return true;
 });
 
