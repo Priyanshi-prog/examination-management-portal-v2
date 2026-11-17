@@ -3,6 +3,12 @@ from flask import Blueprint, request, jsonify
 from flask_jwt_extended import get_jwt_identity
 from models import db, User, Examination, ExaminationSlot, Booking
 from utils import role_required, refresh_slot, slot_to_dict, booking_to_dict
+import os
+from flask import send_from_directory
+from celery.result import AsyncResult
+from celery_app import celery
+from config import BASE_DIR
+from tasks import export_history_csv
 
 student_bp = Blueprint("student", __name__, url_prefix="/api/student")
 
@@ -122,3 +128,32 @@ def profile():
             u.set_password(data["password"])
         db.session.commit()
     return jsonify({"full_name": u.full_name, "email": u.email, "phone": u.phone})
+
+EXPORT_DIR = os.path.join(BASE_DIR, "exports")
+
+
+@student_bp.route("/export", methods=["POST"])
+@role_required("student")
+def start_export():
+    task = export_history_csv.delay(uid())
+    return jsonify({"task_id": task.id}), 202
+
+
+@student_bp.route("/export/<task_id>", methods=["GET"])
+@role_required("student")
+def export_status(task_id):
+    result = AsyncResult(task_id, app=celery)
+    if result.successful():
+        return jsonify({"state": "done", "file": result.result})
+    if result.failed():
+        return jsonify({"state": "failed"})
+    return jsonify({"state": "pending"})
+
+
+@student_bp.route("/export/download/<filename>", methods=["GET"])
+@role_required("student")
+def export_download(filename):
+    # A student may only download files that belong to them
+    if not filename.startswith("history_" + str(uid()) + "_"):
+        return jsonify({"error": "Not allowed"}), 403
+    return send_from_directory(EXPORT_DIR, filename, as_attachment=True)

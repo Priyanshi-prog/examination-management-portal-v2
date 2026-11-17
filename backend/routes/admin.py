@@ -3,6 +3,7 @@ from datetime import datetime
 from models import (db, User, ExaminerProfile, Course, Examination,
                     ExaminationRubric, ExaminationSlot, Booking)
 from utils import role_required, refresh_slot, slot_to_dict, booking_to_dict
+from tasks import send_credentials_email, send_daily_reminders, send_monthly_report
 
 admin_bp = Blueprint("admin", __name__, url_prefix="/api/admin")
 
@@ -362,6 +363,10 @@ def create_examiner():
                               status="Approved")
     db.session.add(profile)
     db.session.commit()
+    try:
+        send_credentials_email.delay(email, name, password)
+    except Exception:
+        pass   # a mail/queue problem must not block creating the examiner
     return jsonify(examiner_to_dict(profile)), 201
 
 
@@ -459,3 +464,17 @@ def publish_results(exam_id):
     exam.results_published = bool((request.get_json(silent=True) or {}).get("publish", True))
     db.session.commit()
     return jsonify({"results_published": exam.results_published})
+
+
+@admin_bp.route("/jobs/reminders", methods=["POST"])
+@role_required("admin")
+def run_reminders():
+    send_daily_reminders.delay()
+    return jsonify({"message": "Reminder job queued"}), 202
+
+
+@admin_bp.route("/jobs/monthly-report", methods=["POST"])
+@role_required("admin")
+def run_monthly_report():
+    send_monthly_report.delay()
+    return jsonify({"message": "Monthly report job queued"}), 202
