@@ -9,6 +9,7 @@ from celery.result import AsyncResult
 from celery_app import celery
 from config import BASE_DIR
 from tasks import export_history_csv
+from cache import cache_get, cache_set
 
 student_bp = Blueprint("student", __name__, url_prefix="/api/student")
 
@@ -21,20 +22,27 @@ def uid():
 @role_required("student")
 def exams():
     q = (request.args.get("q") or "").strip()
-    etype = request.args.get("type")
-    query = Examination.query.filter(Examination.status != "Draft")
-    if q:
-        query = query.filter(Examination.name.ilike("%" + q + "%"))
-    if etype:
-        query = query.filter(Examination.exam_type == etype)
+    etype = request.args.get("type") or ""
+
+    key = "exams:list:" + q.lower() + ":" + etype
+    rows = cache_get(key)
+    if rows is None:
+        query = Examination.query.filter(Examination.status != "Draft")
+        if q:
+            query = query.filter(Examination.name.ilike("%" + q + "%"))
+        if etype:
+            query = query.filter(Examination.exam_type == etype)
+        rows = [{"id": e.id, "name": e.name, "course": e.course.name, "exam_type": e.exam_type,
+                 "duration_minutes": e.duration_minutes, "max_marks": e.max_marks,
+                 "instructions": e.instructions, "status": e.status,
+                 "booking_start": str(e.booking_start), "booking_end": str(e.booking_end)}
+                for e in query.order_by(Examination.id).all()]
+        cache_set(key, rows, 120)
+
+    # "already_booked" is per student, so it is never cached
     mine = {b.examination_id for b in Booking.query.filter_by(student_id=uid())
             .filter(Booking.status.in_(["Booked", "Completed"])).all()}
-    return jsonify([{"id": e.id, "name": e.name, "course": e.course.name, "exam_type": e.exam_type,
-                     "duration_minutes": e.duration_minutes, "max_marks": e.max_marks,
-                     "instructions": e.instructions, "status": e.status,
-                     "booking_start": str(e.booking_start), "booking_end": str(e.booking_end),
-                     "already_booked": e.id in mine}
-                    for e in query.order_by(Examination.id).all()])
+    return jsonify([dict(r, already_booked=r["id"] in mine) for r in rows])
 
 
 @student_bp.route("/examinations/<int:exam_id>/slots", methods=["GET"])

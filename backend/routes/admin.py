@@ -4,6 +4,7 @@ from models import (db, User, ExaminerProfile, Course, Examination,
                     ExaminationRubric, ExaminationSlot, Booking)
 from utils import role_required, refresh_slot, slot_to_dict, booking_to_dict
 from tasks import send_credentials_email, send_daily_reminders, send_monthly_report
+from cache import cache_get, cache_set, cache_clear
 
 admin_bp = Blueprint("admin", __name__, url_prefix="/api/admin")
 
@@ -207,10 +208,15 @@ def list_exams():
 @admin_bp.route("/examinations/<int:exam_id>", methods=["GET"])
 @role_required("admin")
 def get_exam(exam_id):
-    exam = db.session.get(Examination, exam_id)
-    if not exam:
-        return jsonify({"error": "Examination not found"}), 404
-    return jsonify(exam_to_dict(exam, with_rubrics=True))
+    key = "exams:detail:" + str(exam_id)
+    data = cache_get(key)
+    if data is None:
+        exam = db.session.get(Examination, exam_id)
+        if not exam:
+            return jsonify({"error": "Examination not found"}), 404
+        data = exam_to_dict(exam, with_rubrics=True)
+        cache_set(key, data, 300)
+    return jsonify(data)
 
 
 @admin_bp.route("/examinations", methods=["POST"])
@@ -229,6 +235,7 @@ def create_exam():
     if error:
         return jsonify({"error": error}), 400
     db.session.add(exam)
+    cache_clear("exams:")
     db.session.commit()
     return jsonify(exam_to_dict(exam, with_rubrics=True)), 201
 
@@ -242,6 +249,7 @@ def update_exam(exam_id):
     error = apply_exam_fields(exam, request.get_json(silent=True) or {})
     if error:
         return jsonify({"error": error}), 400
+    cache_clear("exams:")
     db.session.commit()
     return jsonify(exam_to_dict(exam, with_rubrics=True))
 
@@ -255,6 +263,7 @@ def delete_exam(exam_id):
     if exam.slots:
         return jsonify({"error": "This examination already has slots. Set it to Closed instead."}), 409
     db.session.delete(exam)
+    cache_clear("exams:")
     db.session.commit()
     return jsonify({"message": "Examination deleted"})
 
@@ -278,6 +287,7 @@ def add_rubric(exam_id):
         examination_id=exam.id, criterion_name=name, max_marks=max_marks,
         weightage=float(data.get("weightage") or 0), description=data.get("description"))
     db.session.add(rubric)
+    cache_clear("exams:")
     db.session.commit()
     return jsonify(rubric_to_dict(rubric)), 201
 
@@ -298,6 +308,7 @@ def update_rubric(rubric_id):
     if "weightage" in data:
         rubric.weightage = float(data["weightage"] or 0)
     rubric.description = data.get("description", rubric.description)
+    cache_clear("exams:")
     db.session.commit()
     return jsonify(rubric_to_dict(rubric))
 
@@ -309,6 +320,7 @@ def delete_rubric(rubric_id):
     if not rubric:
         return jsonify({"error": "Rubric not found"}), 404
     db.session.delete(rubric)
+    cache_clear("exams:")
     db.session.commit()
     return jsonify({"message": "Rubric deleted"})
 
@@ -462,6 +474,7 @@ def publish_results(exam_id):
     if not exam:
         return jsonify({"error": "Examination not found"}), 404
     exam.results_published = bool((request.get_json(silent=True) or {}).get("publish", True))
+    cache_clear("exams:")
     db.session.commit()
     return jsonify({"results_published": exam.results_published})
 
