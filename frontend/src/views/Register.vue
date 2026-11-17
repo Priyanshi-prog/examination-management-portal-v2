@@ -6,6 +6,7 @@ import { api } from "../api";
 const router = useRouter();
 const full_name = ref("");
 const email = ref("");
+const phone = ref("");
 const password = ref("");
 const error = ref("");
 
@@ -15,6 +16,7 @@ async function register() {
     await api("/auth/register", "POST", {
       full_name: full_name.value,
       email: email.value,
+      phone: phone.value,
       password: password.value,
     });
     router.push("/login");
@@ -35,6 +37,10 @@ async function register() {
     <div class="mb-3">
       <label class="form-label">Email</label>
       <input v-model="email" type="email" class="form-control" />
+    </div>
+    <div class="mb-3">
+      <label class="form-label">Phone number</label>
+      <input v-model="phone" type="tel" class="form-control" placeholder="10-digit mobile number" />
     </div>
     <div class="mb-3">
       <label class="form-label">Password (min 6 characters)</label>
