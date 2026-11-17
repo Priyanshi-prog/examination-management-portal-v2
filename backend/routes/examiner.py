@@ -75,6 +75,10 @@ def create_slot():
         return jsonify({"error": "Slot creation is not open for this examination"}), 403
     slot = ExaminationSlot(examination_id=exam.id, examiner_id=p.id)
     error = read_slot_fields(data, slot)
+    today = datetime.now().date()
+    if (exam.slot_creation_start and today < exam.slot_creation_start) or \
+       (exam.slot_creation_end and today > exam.slot_creation_end):
+        return jsonify({"error": "Today is outside the slot creation window"}), 403
     if error:
         return jsonify({"error": error}), 400
     slot.available_seats = slot.max_capacity
