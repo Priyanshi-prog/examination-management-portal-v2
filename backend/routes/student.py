@@ -34,6 +34,9 @@ def exams():
 @student_bp.route("/examinations/<int:exam_id>/slots", methods=["GET"])
 @role_required("student")
 def exam_slots(exam_id):
+    exam = db.session.get(Examination, exam_id)
+    if not exam or exam.status != "Booking Open":
+        return jsonify([])
     slots = ExaminationSlot.query.filter_by(examination_id=exam_id, status="Available").all()
     return jsonify([slot_to_dict(s) for s in slots])
 
@@ -47,6 +50,10 @@ def book():
     exam = slot.examination
     if exam.status != "Booking Open":
         return jsonify({"error": "Slot booking is closed for this examination"}), 403
+    today = date.today()
+    if (exam.booking_start and today < exam.booking_start) or \
+       (exam.booking_end and today > exam.booking_end):
+        return jsonify({"error": "Today is outside the booking window of this examination"}), 403
     if slot.status != "Available" or slot.available_seats <= 0:
         return jsonify({"error": "This slot is full"}), 409
     dup = Booking.query.filter_by(student_id=uid(), examination_id=exam.id) \
