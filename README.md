@@ -42,8 +42,7 @@ Email: `admin@emp.com` | Password: `Admin@123` (created by `backend/seed.py`)
 Examiners are created by the Admin. Students register themselves.
 
 ## Email
-Set `EMP_MAIL_USER` and `EMP_MAIL_PASS` (Gmail app password) before starting the worker
-to send real emails. Without them, emails are printed in the worker terminal.
+Set `EMP_MAIL_USER` and `EMP_MAIL_PASS` Create backend/.env with EMP_MAIL_USER and EMP_MAIL_PASS (a Gmail app password). Without it, emails are printed in the worker terminal.
 
 ## Features
 - JWT authentication, role-based access (Admin / Examiner / Student)

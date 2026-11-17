@@ -17,7 +17,7 @@ function doLogout() { logout(); router.push("/login"); }
 
 <template>
   <nav class="navbar navbar-expand-md navbar-dark bg-dark px-3 mb-4">
-    <span class="navbar-brand">Examination Portal</span>
+    <span class="navbar-brand">Examination Management Portal</span>
     <div class="navbar-nav me-auto flex-wrap">
       <router-link v-for="m in menus[user.role]" :key="m[1]" :to="m[1]" class="nav-link">{{ m[0] }}</router-link>
     </div>
